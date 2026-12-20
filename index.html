@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a10">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel nerwire</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+:root{--bg:#0b0a10;--card:#15131d;--card2:#1c1927;--line:#2a2638;--tx:#f4f2fa;--mut:#9a94ad;--mor:#8b5cf6;--mor2:#a855f7;--rojo:#ef4444;--ver:#22c55e;--ama:#f59e0b}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,10,16,.92);backdrop-filter:blur(10px);padding:14px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--mor),var(--rojo));display:grid;place-items:center;font-weight:900;font-size:18px}
+.top h1{font-size:18px;flex:1}.top small{color:var(--mut);font-size:12px;display:block;font-weight:400}
+.wrap{padding:14px 16px;max-width:900px;margin:0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.kpi b{display:block;font-size:24px;letter-spacing:-.5px}.kpi span{color:var(--mut);font-size:12.5px}
+.kpi.m{background:linear-gradient(135deg,#2b1857,#1a1033);border-color:#4c2d8f}
+.kpi.r{background:linear-gradient(135deg,#3b1218,#1d0b0e);border-color:#7f1d1d}
+h2{font-size:16px;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .c{background:var(--card2);color:var(--mut);font-size:12px;padding:2px 8px;border-radius:99px}
+.neg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;display:block;width:100%;text-align:left;cursor:pointer}
+.neg:active{transform:scale(.99)}
+.fila{display:flex;align-items:center;gap:10px}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:17px;flex-shrink:0;color:#fff}
+.neg .nom{font-weight:700;font-size:15.5px}.neg .sub{color:var(--mut);font-size:12.5px}
+.chip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.ch-activo,.ch-prueba{background:#0f2e1b;color:#4ade80}.ch-gracia{background:#3a2a07;color:#fbbf24}.ch-suspendido{background:#3b1218;color:#f87171}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.mini div{background:var(--card2);border-radius:12px;padding:8px 10px}.mini b{display:block;font-size:15px}.mini span{color:var(--mut);font-size:11px}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-weight:700;cursor:pointer;background:var(--card2);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.mor{background:linear-gradient(135deg,var(--mor),var(--mor2));color:#fff}
+.btn.rojo{background:var(--rojo);color:#fff}.btn.ver{background:#16a34a;color:#fff}.btn.wa{background:#25d366;color:#04210f}
+.btn.full{width:100%}.btn:disabled{opacity:.5}
+.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.caja{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.lista div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lista div:last-child{border:0}
+.lista span{color:var(--mut)}
+.barras{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:8px}
+.barras i{flex:1;background:linear-gradient(to top,var(--mor),var(--mor2));border-radius:5px 5px 2px 2px;min-height:3px;position:relative}
+.barras i:last-child{background:linear-gradient(to top,var(--rojo),#f97316)}
+.ejes{display:flex;justify-content:space-between;color:var(--mut);font-size:11px;margin-top:4px}
+.tag{display:inline-block;background:var(--card2);border-radius:99px;padding:4px 10px;margin:3px 4px 3px 0;font-size:12.5px}
+.tag.r{background:#3b1218;color:#fca5a5}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(17,15,24,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mut);font-size:11px;font-weight:600;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;position:relative}
+nav button svg{width:23px;height:23px}
+nav button.on{color:#fff}nav button.on svg{color:var(--mor2)}
+nav .pto{position:absolute;top:2px;right:calc(50% - 18px);background:var(--rojo);color:#fff;border-radius:99px;font-size:10px;padding:0 5px}
+label{display:block;color:var(--mut);font-size:12.5px;margin:10px 0 4px}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none}
+input:focus,select:focus{border-color:var(--mor)}
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login .caja{width:100%;max-width:380px;padding:26px}
+.aviso{background:#3b1218;border:1px solid #7f1d1d;color:#fecaca;border-radius:14px;padding:12px;margin:10px 0;font-size:13.5px}
+.aviso.a{background:#3a2a07;border-color:#78350f;color:#fde68a}
+.aviso.v{background:#0f2e1b;border-color:#14532d;color:#bbf7d0}
+.atras{background:none;border:0;color:var(--mor2);font-weight:700;padding:0 0 8px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal .hoja{background:var(--card);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.modal h3{font-size:18px;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90%}
+.fac{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.fac:last-child{border:0}
+.fac .t{flex:1}.fac small{color:var(--mut);display:block}
+.btn.s{padding:8px 11px;border-radius:10px;font-size:13px}
+.vacio{color:var(--mut);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const URL_SB='https://ahzooldtpwovzsktfiax.supabase.co', KEY='sb_publishable_JuYc_4i3LolIAF8vUcXfMQ_sn7y_XHN';
+const URL_APP_CLIENTES='https://gomezprospecto2017-lgtm.github.io/nerwire-app/';
+const RUBROS={comida:'Comida',granel:'Granel / limpieza',bodega:'Bodega',ropa:'Ropa',servicios:'Servicios',otro:'Otro'};
+const PLANES={prueba:'Prueba',basico:'Básico $12',negocio:'Negocio $25',pro:'Pro $45',empresarial:'Empresarial'};
+const PRECIO={basico:12,negocio:25,pro:45,empresarial:79,prueba:0};
+const EST={activo:'Al día',prueba:'Prueba',gracia:'En gracia',suspendido:'Suspendido'};
+let S={token:localStorage.getItem('nw_t'),vista:'inicio',det:null,res:null,negs:null,filtro:'todos'};
+const $=s=>document.querySelector(s), app=$('#app');
+const usd=n=>'$'+Number(n||0).toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fch=d=>{if(!d)return '—';const x=new Date(String(d).length==10?d+'T12:00':d);return x.getDate()+' '+MES[x.getMonth()]};
+function hace(d){if(!d)return 'nunca';const m=(Date.now()-new Date(d))/6e4;if(m<60)return 'hace '+Math.max(1,Math.round(m))+' min';if(m<1440)return 'hace '+Math.round(m/60)+' h';return 'hace '+Math.round(m/1440)+' días'}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+async function rpc(fn,args={}){
+  const r=await fetch(URL_SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const m=(j&&j.message)||'Error';if(/Sesión vencida/.test(m)){salir(true)}throw new Error(m)}
+  return j;
+}
+const T=()=>({p_token:S.token});
+const ICO={
+ inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+ negocios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-5h4v5"/></svg>',
+ cobros:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
+ invitar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+ ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'};
+
+// ---------- Entrar ----------
+function pantallaLogin(err){
+  app.innerHTML=`<div class="login"><div class="caja">
+   <div class="fila" style="margin-bottom:18px"><div class="logo" style="width:46px;height:46px;font-size:24px">n</div><div><b style="font-size:20px">Panel nerwire</b><div style="color:var(--mut);font-size:13px">Solo para el dueño</div></div></div>
+   ${err?`<div class="aviso">${esc(err)}</div>`:''}
+   <label>Usuario</label><input id="u" autocomplete="username" value="nero">
+   <label>Clave</label><input id="c" type="password" autocomplete="current-password">
+   <button class="btn mor full" id="ent" style="margin-top:18px">Entrar</button></div></div>`;
+  $('#c').onkeydown=e=>{if(e.key=='Enter')$('#ent').click()};
+  $('#ent').onclick=async()=>{try{$('#ent').disabled=true;S.token=await rpc('admin_entrar',{p_usuario:$('#u').value.trim(),p_clave:$('#c').value});localStorage.setItem('nw_t',S.token);ir('inicio')}catch(e){pantallaLogin(e.message)}};
+}
+function salir(vencida){if(S.token&&!vencida)rpc('admin_salir',T()).catch(()=>{});S.token=null;localStorage.removeItem('nw_t');pantallaLogin(vencida?'La sesión venció. Entre de nuevo.':'')}
+
+// ---------- Marco ----------
+function marco(titulo,sub,html){
+  const al=S.res?S.res.alertas:0;
+  app.innerHTML=`<div class="top"><div class="logo">n</div><h1>${titulo}<small>${sub||''}</small></h1></div>
+  <div class="wrap">${html}</div>
+  <nav>${['inicio','negocios','cobros','invitar','ajustes'].map(v=>`<button class="${S.vista==v?'on':''}" data-v="${v}">${ICO[v]}${{inicio:'Inicio',negocios:'Negocios',cobros:'Cobros',invitar:'Nuevo',ajustes:'Ajustes'}[v]}${v=='inicio'&&al?`<span class="pto">${al}</span>`:''}</button>`).join('')}</nav>`;
+  app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
+}
+async function ir(v,det){S.vista=v;S.det=det||null;window.scrollTo(0,0);
+  try{if(v=='inicio')await vInicio();else if(v=='negocios')await vNegocios();else if(v=='negocio')await vNegocio(det);else if(v=='cobros')await vCobros();else if(v=='invitar')vInvitar();else vAjustes()}
+  catch(e){if(S.token)marco('Error','',`<div class="aviso">${esc(e.message)}</div><button class="btn full" onclick="ir('inicio')">Reintentar</button>`)}
+}
+async function cargar(){[S.res,S.negs]=await Promise.all([rpc('admin_resumen',T()),rpc('admin_negocios',T())])}
+
+function tarjeta(n){
+  const ini=n.nombre.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  let venc='';if(n.estado=='gracia')venc=`venció hace ${-n.dias} día${-n.dias==1?'':'s'}`;else if(n.estado=='suspendido')venc=n.motivo_suspension||'Suspendido';else if(n.dias!=null)venc=`vence en ${n.dias} días`;
+  return `<button class="neg" onclick="ir('negocio','${n.id}')">
+   <div class="fila"><div class="av" style="background:${esc(n.color)}">${esc(ini)}</div>
+    <div style="flex:1;min-width:0"><div class="nom">${esc(n.nombre)}${n.demo?' <span class="chip" style="background:#2b1857;color:#c4b5fd">DEMO</span>':''}</div>
+    <div class="sub">${RUBROS[n.rubro]||n.rubro} · ${PLANES[n.plan]||n.plan} · ${venc}</div></div>
+    <span class="chip ch-${n.estado}">${EST[n.estado]}</span></div>
+   <div class="mini"><div><b>${usd(n.num.ventas_hoy_usd)}</b><span>vendido hoy</span></div><div><b>${usd(n.num.ventas_30_usd)}</b><span>30 días</span></div><div><b style="color:#4ade80">${usd(n.num.ganancia_30_usd)}</b><span>ganancia 30 d</span></div></div>
+   <div class="sub" style="margin-top:8px">Última venta ${hace(n.num.ultima_venta)} · ${n.num.productos} productos · ${n.num.empleados} personas${n.num.por_acabarse?` · <span style="color:#fbbf24">${n.num.por_acabarse} por acabarse</span>`:''}</div>
+  </button>`;
+}
+
+// ---------- Inicio ----------
+async function vInicio(){
+  await cargar();const r=S.res,n=S.negs;
+  const cobrar=n.filter(x=>x.estado=='gracia'||x.estado=='suspendido'||x.num.debe_usd>0);
+  const dormidos=n.filter(x=>x.estado!='suspendido'&&(!x.num.ultima_venta||Date.now()-new Date(x.num.ultima_venta)>3*864e5));
+  const al=r.alertas?await rpc('admin_alertas',T()):[];r.alertas=0;
+  marco('Hola, Nero','Así van todos tus negocios',`
+   <div class="grid">
+    <div class="kpi m"><span>Te entra al mes</span><b>${usd(r.mensual_usd)}</b><span>${r.activos+r.en_gracia} negocios pagando</span></div>
+    <div class="kpi"><span>Cobrado este mes</span><b style="color:#4ade80">${usd(r.cobrado_mes_usd)}</b></div>
+    <div class="kpi r"><span>Por cobrar</span><b style="color:#fca5a5">${usd(r.por_cobrar_usd)}</b><span>${r.en_gracia} en gracia · ${r.suspendidos} suspendidos</span></div>
+    <div class="kpi"><span>Vendieron hoy (todos)</span><b>${usd(r.ventas_hoy_usd)}</b><span>30 días: ${usd(r.ventas_30_usd)}</span></div>
+   </div>
+   ${al.length?`<h2>Avisos nuevos <span class="c">${al.length}</span></h2>${al.slice(0,5).map(a=>`<div class="aviso ${a.tipo=='vencido'?'a':''}">${esc(a.detalle)}</div>`).join('')}`:''}
+   <h2>Hay que cobrar <span class="c">${cobrar.length}</span></h2>
+   ${cobrar.length?cobrar.map(tarjeta).join(''):'<div class="vacio">Todos al día 🎉</div>'}
+   ${dormidos.length?`<h2>No la están usando <span class="c">${dormidos.length}</span></h2><div style="color:var(--mut);font-size:13px;margin:-4px 0 8px">Más de 3 días sin vender: llámalos antes de que se vayan.</div>${dormidos.map(tarjeta).join('')}`:''}
+   <h2>Los que más venden</h2>
+   ${[...n].sort((a,b)=>b.num.ventas_30_usd-a.num.ventas_30_usd).slice(0,3).map(tarjeta).join('')}`);
+}
+
+// ---------- Negocios ----------
+async function vNegocios(){
+  await cargar();
+  const f=S.filtro, l=S.negs.filter(n=>f=='todos'||n.estado==f||(f=='activo'&&n.estado=='prueba'));
+  marco('Negocios',S.negs.length+' en total',`
+   <div style="display:flex;gap:6px;overflow:auto;margin-bottom:12px">${[['todos','Todos'],['activo','Al día'],['gracia','En gracia'],['suspendido','Suspendidos']].map(([k,t])=>`<button class="btn s ${f==k?'mor':''}" onclick="S.filtro='${k}';vNegocios()">${t}</button>`).join('')}</div>
+   ${l.length?l.map(tarjeta).join(''):'<div class="vacio">Nada aquí</div>'}`);
+}
+
+// ---------- Un negocio ----------
+async function vNegocio(id){
+  const d=await rpc('admin_negocio',{...T(),p_id:id}), n=d.negocio, num=d.num, est=d.estado;
+  const max=Math.max(1,...d.por_dia.map(x=>+x.total));
+  const pend=d.facturas.filter(f=>f.estado=='pendiente');
+  marco(esc(n.nombre),`${RUBROS[n.rubro]} · ${PLANES[n.plan]} · código ${esc(n.codigo)}`,`
+   <button class="atras" onclick="ir('negocios')">← Negocios</button>
+   ${est=='suspendido'?`<div class="aviso"><b>APP BLOQUEADA.</b> Nadie de este negocio puede entrar. Motivo: ${esc(n.motivo_suspension||'—')}</div>`:''}
+   ${est=='gracia'?`<div class="aviso a"><b>En gracia:</b> venció el ${fch(n.vence_en)}. Si no paga, se bloquea sola el ${fch(addD(n.vence_en,n.gracia_dias+1))}.</div>`:''}
+   ${est=='activo'||est=='prueba'?`<div class="aviso v">Al día · paga hasta el ${fch(n.vence_en)}</div>`:''}
+   <div class="acciones">
+    <button class="btn wa" onclick="nuevaFactura('${n.id}')">🧾 Factura por WhatsApp</button>
+    ${pend.length?`<button class="btn ver" onclick="pagar('${pend[0].id}','${n.id}')">✓ Ya pagó</button>`:`<button class="btn" onclick="abrirWa('${esc(n.telefono_dueno||'')}','Hola ${esc((n.nombre_dueno||'').split(' ')[0])}, ¿cómo va todo con la app?')">💬 Escribirle</button>`}
+    ${est=='suspendido'?`<button class="btn mor full" style="grid-column:1/-1" onclick="reactivar('${n.id}')">Reactivar la app</button>`:`<button class="btn rojo full" style="grid-column:1/-1" onclick="suspender('${n.id}','${esc(n.nombre)}')">⛔ Suspender (bloquear la app)</button>`}
+   </div>
+   <div class="grid">
+    <div class="kpi"><span>Vendió hoy</span><b>${usd(num.ventas_hoy_usd)}</b><span>${num.ventas_hoy_n} ventas</span></div>
+    <div class="kpi"><span>Últimos 30 días</span><b>${usd(num.ventas_30_usd)}</b><span>${num.ventas_30_n} ventas</span></div>
+    <div class="kpi m"><span>Ganancia 30 días</span><b style="color:#4ade80">${usd(num.ganancia_30_usd)}</b></div>
+    <div class="kpi ${num.debe_usd>0?'r':''}"><span>Te debe</span><b>${usd(num.debe_usd)}</b><span>mensualidad ${usd(n.precio_mensual)}</span></div>
+   </div>
+   <div class="caja" style="margin-top:10px"><b>Ventas de los últimos 14 días</b>
+    <div class="barras">${d.por_dia.map(x=>`<i style="height:${Math.round(x.total/max*100)}%" title="${x.dia}: ${usd(x.total)}"></i>`).join('')}</div>
+    <div class="ejes"><span>${fch(d.por_dia[0].dia)}</span><span>hoy</span></div></div>
+   <div class="caja"><b>Lo que más vende (30 días)</b><div class="lista">${d.mas_vendidos.map(p=>`<div><b style="font-weight:500">${esc(p.nombre)} <span>× ${+p.cant}</span></b><span>${usd(p.total)} · <span style="color:#4ade80">+${usd(p.ganancia)}</span></span></div>`).join('')||'<div class="vacio">Sin ventas</div>'}</div></div>
+   <div class="caja"><b>No se ha vendido en 30 días</b><div style="margin-top:8px">${d.no_vendidos.map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'<span style="color:var(--mut)">Todo se movió</span>'}</div></div>
+   <div class="caja"><b>Por acabarse</b><div class="lista">${d.por_acabarse.map(e=>`<div><b style="font-weight:500">${esc(e.nombre)}</b><span style="color:#fbbf24">quedan ${+e.cantidad} ${esc(e.unidad)} (aviso en ${+e.alerta})</span></div>`).join('')||'<div class="vacio">Nada por acabarse</div>'}</div></div>
+   <div class="caja"><b>Facturas</b>${d.facturas.map(f=>`<div class="fac"><div class="t">#${f.numero} · ${usd(f.monto_usd)}<small>${esc(f.concepto)} ${fch(f.desde)} – ${fch(f.hasta)} · ${f.estado=='pagada'?'✓ pagada '+(f.metodo?esc(f.metodo):''):f.estado}</small></div>
+     <button class="btn s wa" onclick='enviarFactura(${JSON.stringify(f).replace(/'/g,"&#39;")},"${n.id}")'>WhatsApp</button>${f.estado=='pendiente'?`<button class="btn s ver" onclick="pagar('${f.id}','${n.id}')">Pagó</button>`:''}</div>`).join('')||'<div class="vacio">Sin facturas</div>'}</div>
+   <div class="caja"><b>Datos</b><div class="lista">
+     <div><span>Dueño</span>${esc(n.nombre_dueno||'—')}</div><div><span>Teléfono</span>${esc(n.telefono_dueno||'—')}</div><div><span>Ciudad</span>${esc(n.ciudad||'—')}</div>
+     <div><span>Personas / teléfonos</span>${num.empleados} / ${num.telefonos} de ${n.max_dispositivos}</div><div><span>Productos</span>${num.productos} de ${n.max_productos>=100000?'sin límite':n.max_productos}</div><div><span>Días de gracia</span>${n.gracia_dias}</div></div>
+     <button class="btn full" style="margin-top:10px" onclick="editar('${n.id}')">Cambiar plan, precio o datos</button></div>
+   ${d.historial.length?`<div class="caja"><b>Historial</b><div class="lista">${d.historial.map(h=>`<div><span>${fch(h.creado_en.slice(0,10))}</span>${esc(h.despues||h.campo)}</div>`).join('')}</div></div>`:''}`);
+  S.ultimo=d;
+}
+function addD(d,k){const x=new Date(d+'T12:00');x.setDate(x.getDate()+k);return x.toISOString().slice(0,10)}
+
+// ---------- Acciones ----------
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="hoja">${html}</div>`;m.onclick=e=>{if(e.target==m)m.remove()};document.body.appendChild(m);return m}
+function suspender(id,nom){
+  const m=modal(`<h3 style="color:#f87171">⛔ Suspender ${esc(nom)}</h3><p style="color:var(--mut)">La app se cierra en todos sus teléfonos al instante y nadie puede entrar hasta que la reactives.</p>
+   <label>Motivo (lo ve el negocio)</label><input id="mot" value="Falta de pago">
+   <button class="btn rojo full" id="ok" style="margin-top:14px">Sí, bloquear la app</button><button class="btn full" style="margin-top:8px" id="no">Cancelar</button>`);
+  m.querySelector('#no').onclick=()=>m.remove();
+  m.querySelector('#ok').onclick=async()=>{await rpc('admin_suspender',{...T(),p_negocio:id,p_motivo:m.querySelector('#mot').value});m.remove();toast('App bloqueada');ir('negocio',id)};
+}
+async function reactivar(id){
+  const m=modal(`<h3>Reactivar la app</h3><p style="color:var(--mut)">Si ya pagó, mejor márcalo con «Ya pagó» en su factura: así corre el mes solo.</p>
+   <label>Darle días extra (0 = no cambiar el vencimiento)</label><input id="dd" type="number" value="0" min="0">
+   <button class="btn mor full" id="ok" style="margin-top:14px">Reactivar</button>`);
+  m.querySelector('#ok').onclick=async()=>{await rpc('admin_reactivar',{...T(),p_negocio:id,p_dias:+m.querySelector('#dd').value||0});m.remove();toast('App reactivada');ir('negocio',id)};
+}
+function pagar(fid,nid){
+  const m=modal(`<h3 style="color:#4ade80">✓ Marcar como pagada</h3><p style="color:var(--mut)">El negocio queda al día un mes más y, si estaba bloqueado, se desbloquea.</p>
+   <label>Cómo pagó</label><select id="me"><option>Pago Móvil</option><option>Zelle</option><option>Efectivo $</option><option>Binance</option><option>Transferencia</option><option>Otro</option></select>
+   <label>Referencia (opcional)</label><input id="re" inputmode="numeric">
+   <button class="btn ver full" id="ok" style="margin-top:14px">Confirmar pago</button>`);
+  m.querySelector('#ok').onclick=async()=>{await rpc('admin_marcar_pagada',{...T(),p_factura:fid,p_metodo:m.querySelector('#me').value,p_referencia:m.querySelector('#re').value});m.remove();toast('Pago registrado');ir('negocio',nid)};
+}
+function nuevaFactura(nid){
+  const n=S.ultimo.negocio;
+  const m=modal(`<h3>🧾 Nueva factura</h3><label>Concepto</label><input id="co" value="Mensualidad ${PLANES[n.plan]?PLANES[n.plan].split(' ')[0]:''}">
+   <label>Monto en $</label><input id="mo" type="number" step="0.01" value="${n.precio_mensual}">
+   <button class="btn wa full" id="ok" style="margin-top:14px">Crear y mandar por WhatsApp</button>`);
+  m.querySelector('#ok').onclick=async()=>{const f=await rpc('admin_crear_factura',{...T(),p_negocio:nid,p_monto:+m.querySelector('#mo').value,p_concepto:m.querySelector('#co').value});m.remove();await enviarFactura(f,nid);ir('negocio',nid)};
+}
+function editar(id){
+  const n=S.ultimo.negocio;
+  const m=modal(`<h3>Datos del negocio</h3>
+   <label>Plan</label><select id="pl">${Object.keys(PLANES).map(k=>`<option value="${k}" ${n.plan==k?'selected':''}>${PLANES[k]}</option>`).join('')}</select>
+   <label>Mensualidad $</label><input id="pr" type="number" step="0.01" value="${n.precio_mensual}">
+   <label>Días de gracia</label><input id="gr" type="number" value="${n.gracia_dias}">
+   <label>Dueño</label><input id="nd" value="${esc(n.nombre_dueno||'')}">
+   <label>WhatsApp (con 58, sin +)</label><input id="te" inputmode="tel" value="${esc(n.telefono_dueno||'')}">
+   <label>Ciudad</label><input id="ci" value="${esc(n.ciudad||'')}">
+   <label>Nota (solo tú la ves)</label><textarea id="no" rows="2">${esc(n.nota_admin||'')}</textarea>
+   <button class="btn mor full" id="ok" style="margin-top:14px">Guardar</button>`);
+  m.querySelector('#pl').onchange=e=>{m.querySelector('#pr').value=PRECIO[e.target.value]};
+  m.querySelector('#ok').onclick=async()=>{const g=s=>m.querySelector(s).value;
+    await rpc('admin_editar_negocio',{...T(),p_negocio:id,p_datos:{plan:g('#pl'),precio_mensual:+g('#pr'),gracia_dias:+g('#gr'),nombre_dueno:g('#nd'),telefono_dueno:g('#te').replace(/\D/g,''),ciudad:g('#ci'),nota_admin:g('#no')}});m.remove();toast('Guardado');ir('negocio',id)};
+}
+function abrirWa(tel,txt){window.open('https://wa.me/'+String(tel).replace(/\D/g,'')+'?text='+encodeURIComponent(txt),'_blank')}
+
+// ---------- Factura como imagen → WhatsApp ----------
+function datosCobro(){return JSON.parse(localStorage.getItem('nw_cobro')||'{"pm":"","zelle":"","nombre":"nerwire"}')}
+async function imagenFactura(f,n){
+  const c=document.createElement('canvas');c.width=1080;c.height=1440;const x=c.getContext('2d');
+  x.fillStyle='#0b0a10';x.fillRect(0,0,1080,1440);
+  const g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,'#8b5cf6');g.addColorStop(1,'#ef4444');x.fillStyle=g;x.fillRect(0,0,1080,16);
+  x.fillStyle=g;rr(x,80,90,96,96,26);x.fill();x.fillStyle='#fff';x.font='900 64px system-ui';x.textAlign='center';x.fillText('n',128,160);x.textAlign='left';
+  x.font='800 50px system-ui';x.fillText('nerwire',200,140);x.fillStyle='#9a94ad';x.font='30px system-ui';x.fillText('Sistema de inventario y ventas',200,182);
+  x.fillStyle='#fff';x.font='800 40px system-ui';x.textAlign='right';x.fillText('FACTURA #'+f.numero,1000,140);x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText(new Date(f.creado_en).toLocaleDateString('es-VE'),1000,182);x.textAlign='left';
+  x.fillStyle='#15131d';rr(x,80,250,920,230,28);x.fill();
+  x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText('Para',120,305);x.fillStyle='#fff';x.font='700 44px system-ui';x.fillText(n.nombre.slice(0,34),120,362);
+  x.fillStyle='#c4c0d4';x.font='30px system-ui';x.fillText((n.nombre_dueno||'')+(n.ciudad?' · '+n.ciudad:''),120,412);x.fillText('Plan '+(PLANES[n.plan]||n.plan).split(' ')[0],120,452);
+  x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText('Concepto',80,560);x.textAlign='right';x.fillText('Monto',1000,560);x.textAlign='left';
+  x.fillStyle='#2a2638';x.fillRect(80,580,920,2);
+  x.fillStyle='#fff';x.font='600 36px system-ui';x.fillText(f.concepto.slice(0,30),80,640);x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText('Del '+fch(f.desde)+' al '+fch(f.hasta),80,684);
+  x.fillStyle='#fff';x.font='700 40px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),1000,650);x.textAlign='left';
+  x.fillStyle='#2a2638';x.fillRect(80,730,920,2);
+  x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,860);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),960,872);x.textAlign='left';
+  const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,990);
+  const d=datosCobro();let y=1060;x.fillStyle='#9a94ad';x.font='28px system-ui';
+  if(!pag){x.fillText('Datos para pagar',80,y);y+=48;x.fillStyle='#fff';x.font='32px system-ui';
+    if(d.pm){x.fillText('Pago Móvil: '+d.pm,80,y);y+=48}if(d.zelle){x.fillText('Zelle: '+d.zelle,80,y);y+=48}if(!d.pm&&!d.zelle){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y);y+=48}}
+  x.fillStyle='#9a94ad';x.font='26px system-ui';x.fillText('Si no se paga, la app se bloquea '+((n.gracia_dias??3))+' días después del vencimiento.',80,1340);
+  x.fillText('Gracias por confiar en nerwire.',80,1384);
+  return await new Promise(r=>c.toBlob(r,'image/png'));
+}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+async function enviarFactura(f,nid){
+  const n=(S.ultimo&&S.ultimo.negocio&&S.ultimo.negocio.id==nid)?S.ultimo.negocio:(await rpc('admin_negocio',{...T(),p_id:nid})).negocio;
+  const blob=await imagenFactura(f,n), file=new File([blob],'factura-'+f.numero+'.png',{type:'image/png'});
+  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':' Cuando pagues, mándame la referencia por aquí.');
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name=='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+  toast('Factura descargada: adjúntala en el chat');setTimeout(()=>abrirWa(n.telefono_dueno||'',txt),700);
+}
+
+// ---------- Cobros ----------
+async function vCobros(){
+  await cargar();
+  const deben=S.negs.filter(n=>n.num.debe_usd>0||n.estado!='activo'&&n.estado!='prueba');
+  marco('Cobros','Quién debe y qué entra',`
+   <div class="grid"><div class="kpi m"><span>Te entra al mes</span><b>${usd(S.res.mensual_usd)}</b></div><div class="kpi"><span>Cobrado este mes</span><b style="color:#4ade80">${usd(S.res.cobrado_mes_usd)}</b></div>
+   <div class="kpi r"><span>Por cobrar</span><b>${usd(S.res.por_cobrar_usd)}</b></div><div class="kpi"><span>Suspendidos</span><b>${S.res.suspendidos}</b></div></div>
+   <h2>Deben o están por vencer</h2>${deben.length?deben.map(tarjeta).join(''):'<div class="vacio">Nadie debe</div>'}
+   <h2>Vencen pronto (7 días)</h2>${S.negs.filter(n=>n.estado=='activo'&&n.dias!=null&&n.dias<=7).map(tarjeta).join('')||'<div class="vacio">Nadie vence esta semana</div>'}`);
+}
+
+// ---------- Nuevo negocio (invitación) ----------
+function vInvitar(){
+  marco('Nuevo negocio','Invitación de un solo uso',`
+   <div class="caja"><p style="color:var(--mut);font-size:13.5px">Se crea un enlace que sirve <b>una sola vez</b> y vence en 48 horas, más un código de 6 números. El cliente abre el enlace, pone el código y crea su negocio. Nadie más puede usarlo.</p>
+   <label>Tipo de negocio</label><select id="ru">${Object.entries(RUBROS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <label>Plan</label><select id="pl">${Object.entries(PLANES).filter(([k])=>k!='prueba').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <label>WhatsApp del cliente (con 58, sin +)</label><input id="te" inputmode="tel" placeholder="584121234567">
+   <button class="btn mor full" id="ok" style="margin-top:16px">Crear invitación</button></div><div id="res"></div>`);
+  $('#ok').onclick=async()=>{const tel=$('#te').value.replace(/\D/g,'');if(tel.length<10)return toast('Escribe el WhatsApp del cliente');
+    const r=await rpc('admin_invitar',{...T(),p_rubro:$('#ru').value,p_plan:$('#pl').value,p_telefono:tel});
+    const link=URL_APP_CLIENTES+'?inv='+r.token;
+    $('#res').innerHTML=`<div class="caja" style="border-color:#4c2d8f"><b>Invitación lista</b><div class="lista"><div><span>Código</span><b style="font-size:24px;letter-spacing:4px">${r.codigo}</b></div><div><span>Vence</span>${new Date(r.vence).toLocaleString('es-VE')}</div></div>
+     <button class="btn wa full" id="w1" style="margin-top:8px">1 · Mandar el enlace</button><button class="btn wa full" id="w2" style="margin-top:8px">2 · Mandar el código (en otro mensaje)</button>
+     <p style="color:var(--mut);font-size:12.5px;margin-top:8px">El código no se vuelve a mostrar. La app de los negocios todavía se está construyendo: el enlace funcionará cuando esté lista.</p></div>`;
+    $('#w1').onclick=()=>abrirWa(tel,'¡Bienvenido a nerwire! Abre este enlace para crear tu negocio (sirve una sola vez, vence en 48 horas): '+link);
+    $('#w2').onclick=()=>abrirWa(tel,'Tu código para crear el negocio en nerwire es: '+r.codigo+'. No lo compartas con nadie.')};
+}
+
+// ---------- Ajustes ----------
+function vAjustes(){
+  const d=datosCobro();
+  marco('Ajustes','',`
+   <div class="caja"><b>Tus datos de cobro</b><p style="color:var(--mut);font-size:13px">Salen en las facturas. Se guardan solo en este teléfono.</p>
+    <label>Pago Móvil (banco · teléfono · cédula)</label><input id="pm" value="${esc(d.pm)}" placeholder="Banesco · 0412-0000000 · V-00000000">
+    <label>Zelle / Binance</label><input id="ze" value="${esc(d.zelle)}">
+    <button class="btn mor full" style="margin-top:12px" id="gd">Guardar</button></div>
+   <div class="caja"><b>Cambiar clave</b><label>Clave actual</label><input id="ca" type="password"><label>Clave nueva (10+ caracteres)</label><input id="cn" type="password">
+    <button class="btn full" style="margin-top:12px" id="cc">Cambiar clave</button></div>
+   <div class="caja"><b>Negocios de ejemplo</b><p style="color:var(--mut);font-size:13px">Los 4 negocios marcados DEMO son inventados para que veas cómo funciona. Bórralos cuando llegue tu primer cliente.</p>
+    <button class="btn full" style="margin-top:10px;color:#fca5a5" id="bd">Borrar negocios DEMO</button></div>
+   <button class="btn full" onclick="salir()">Salir</button>`);
+  $('#gd').onclick=()=>{localStorage.setItem('nw_cobro',JSON.stringify({pm:$('#pm').value,zelle:$('#ze').value}));toast('Guardado')};
+  $('#cc').onclick=async()=>{try{await rpc('admin_cambiar_clave',{...T(),p_actual:$('#ca').value,p_nueva:$('#cn').value});toast('Clave cambiada');$('#ca').value=$('#cn').value=''}catch(e){toast(e.message)}};
+  $('#bd').onclick=()=>{const m=modal(`<h3>¿Borrar los negocios DEMO?</h3><p style="color:var(--mut)">Solo los marcados DEMO. Los clientes reales no se tocan.</p><button class="btn rojo full" id="ok" style="margin-top:12px">Sí, borrar DEMO</button>`);
+    m.querySelector('#ok').onclick=async()=>{const k=await rpc('admin_borrar_demo',T());m.remove();toast(k+' borrados');ir('inicio')}};
+}
+
+window.onerror=(m)=>toast(String(m).slice(0,90));
+window.onunhandledrejection=e=>toast((e.reason&&e.reason.message)||'Error');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+S.token?ir('inicio'):pantallaLogin();
+</script>
+</body>
+</html>
