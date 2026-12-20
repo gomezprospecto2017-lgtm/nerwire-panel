@@ -71,6 +71,8 @@ input:focus,select:focus{border-color:var(--mor)}
 .fac .t{flex:1}.fac small{color:var(--mut);display:block}
 .btn.s{padding:8px 11px;border-radius:10px;font-size:13px}
 .vacio{color:var(--mut);text-align:center;padding:24px}
+#inst{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;border:0;border-radius:99px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);background:linear-gradient(135deg,#8b5cf6,#ef4444);color:#fff;white-space:nowrap}
+.btn-inst{display:flex;width:100%;margin-top:10px}
 </style>
 </head>
 <body>
@@ -110,7 +112,7 @@ function pantallaLogin(err){
    <div class="fila" style="margin-bottom:18px"><div class="logo" style="width:46px;height:46px;font-size:24px">n</div><div><b style="font-size:20px">Panel nerwire</b><div style="color:var(--mut);font-size:13px">Solo para el dueño</div></div></div>
    ${err?`<div class="aviso">${esc(err)}</div>`:''}
    <label>Usuario</label><input id="u" autocomplete="username" value="nero">
-   <label>Clave</label><input id="c" type="password" autocomplete="current-password">
+   <label>Clave</label><input id="c" type="password" inputmode="numeric" autocomplete="current-password">
    <button class="btn mor full" id="ent" style="margin-top:18px">Entrar</button></div></div>`;
   $('#c').onkeydown=e=>{if(e.key=='Enter')$('#ent').click()};
   $('#ent').onclick=async()=>{try{$('#ent').disabled=true;S.token=await rpc('admin_entrar',{p_usuario:$('#u').value.trim(),p_clave:$('#c').value});localStorage.setItem('nw_t',S.token);ir('inicio')}catch(e){pantallaLogin(e.message)}};
@@ -335,6 +337,7 @@ function vAjustes(){
     <button class="btn full" style="margin-top:12px" id="cc">Cambiar clave</button></div>
    <div class="caja"><b>Negocios de ejemplo</b><p style="color:var(--mut);font-size:13px">Los 4 negocios marcados DEMO son inventados para que veas cómo funciona. Bórralos cuando llegue tu primer cliente.</p>
     <button class="btn full" style="margin-top:10px;color:#fca5a5" id="bd">Borrar negocios DEMO</button></div>
+   ${yaInstalada()?'':'<button class="btn mor full" style="margin-bottom:10px" onclick="descargarApp()">📲 Descargar el panel en este teléfono</button>'}
    <button class="btn full" onclick="salir()">Salir</button>`);
   $('#gd').onclick=()=>{localStorage.setItem('nw_cobro',JSON.stringify({pm:$('#pm').value,zelle:$('#ze').value}));toast('Guardado')};
   $('#cc').onclick=async()=>{try{await rpc('admin_cambiar_clave',{...T(),p_actual:$('#ca').value,p_nueva:$('#cn').value});toast('Clave cambiada');$('#ca').value=$('#cn').value=''}catch(e){toast(e.message)}};
@@ -344,6 +347,30 @@ function vAjustes(){
 
 window.onerror=(m)=>toast(String(m).slice(0,90));
 window.onunhandledrejection=e=>toast((e.reason&&e.reason.message)||'Error');
+
+// ---------- Descargar la app (siempre visible mientras no esté instalada) ----------
+let _inst=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_inst=e;pintarInst()});
+window.addEventListener('appinstalled',()=>{_inst=null;pintarInst()});
+const yaInstalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function descargarApp(){
+  if(_inst){_inst.prompt();await _inst.userChoice.catch(()=>{});_inst=null;return pintarInst()}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const m=document.createElement('div');m.className='modal';m.onclick=e=>{if(e.target==m)m.remove()};
+  m.innerHTML=`<div class="hoja"><h3>📲 Descargar la app</h3><p style="margin-top:8px;line-height:1.6">${ios
+   ?'1. Abre esta página en <b>Safari</b>.<br>2. Toca el botón <b>Compartir</b> (el cuadrito con la flecha ↑).<br>3. Toca <b>«Agregar a pantalla de inicio»</b>.'
+   :'1. Toca los <b>tres puntitos ⋮</b> arriba a la derecha del navegador.<br>2. Toca <b>«Instalar aplicación»</b> o <b>«Agregar a pantalla de inicio»</b>.<br>3. Confirma: el ícono queda junto a tus otras apps.'}</p>
+   <button class="btn full" style="margin-top:14px" onclick="this.closest('.modal').remove()">Entendido</button></div>`;
+  document.body.appendChild(m);
+}
+function pintarInst(){
+  let b=document.getElementById('inst');
+  const ver=!yaInstalada()&&!document.querySelector('nav');
+  if(!ver){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='inst';b.innerHTML='📲 Descargar la app';b.onclick=descargarApp;document.body.appendChild(b)}
+}
+new MutationObserver(pintarInst).observe(document.getElementById('app'),{childList:true});
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 S.token?ir('inicio'):pantallaLogin();
 </script>
