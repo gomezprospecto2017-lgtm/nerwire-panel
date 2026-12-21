@@ -235,7 +235,7 @@ async function vNegocio(id){
    <div class="caja"><b>Lo que más vende (30 días)</b><div class="lista">${d.mas_vendidos.map(p=>`<div><b style="font-weight:500">${esc(p.nombre)} <span>× ${+p.cant}</span></b><span>${usd(p.total)} · <span style="color:#4ade80">+${usd(p.ganancia)}</span></span></div>`).join('')||'<div class="vacio">Sin ventas</div>'}</div></div>
    <div class="caja"><b>No se ha vendido en 30 días</b><div style="margin-top:8px">${d.no_vendidos.map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'<span style="color:var(--mut)">Todo se movió</span>'}</div></div>
    <div class="caja"><b>Por acabarse</b><div class="lista">${d.por_acabarse.map(e=>`<div><b style="font-weight:500">${esc(e.nombre)}</b><span style="color:#fbbf24">quedan ${+e.cantidad} ${esc(e.unidad)} (aviso en ${+e.alerta})</span></div>`).join('')||'<div class="vacio">Nada por acabarse</div>'}</div></div>
-   <div class="caja"><b>Facturas</b>${d.facturas.map(f=>`<div class="fac"><div class="t">#${f.numero} · ${usd(f.monto_usd)}<small>${esc(f.concepto)} ${fch(f.desde)} – ${fch(f.hasta)} · ${f.estado=='pagada'?'✓ pagada '+(f.metodo?esc(f.metodo):''):f.estado}</small></div>
+   <div class="caja"><b>Facturas</b>${d.facturas.map(f=>`<div class="fac"><div class="t">#${f.numero} · ${usd(totF(f))}${+f.multa_usd?` <span style="color:#fbbf24;font-size:12px">(incl. multa ${usd(f.multa_usd)})</span>`:''}<small>${esc(f.concepto)} ${fch(f.desde)} – ${fch(f.hasta)} · ${f.estado=='pagada'?'✓ pagada '+(f.metodo?esc(f.metodo):''):f.estado}</small></div>
      <button class="btn s wa" onclick='enviarFactura(${JSON.stringify(f).replace(/'/g,"&#39;")},"${n.id}")'>WhatsApp</button>${f.estado=='pendiente'?`<button class="btn s ver" onclick="pagar('${f.id}','${n.id}')">Pagó</button>`:''}</div>`).join('')||'<div class="vacio">Sin facturas</div>'}</div>
    <div class="caja"><b>Datos</b><div class="lista">
      <div><span>Dueño</span>${esc(n.nombre_dueno||'—')}</div><div><span>Teléfono</span>${esc(n.telefono_dueno||'—')}</div><div><span>Ciudad</span>${esc(n.ciudad||'—')}</div>
@@ -301,6 +301,9 @@ const MSJS={A:['Cercano','¡Hola! 👋 Te comparto el acceso a tu nueva app para
 async function ajustes(){if(S.aj)return S.aj;let a={};try{a=await rpc('admin_ajustes',T())||{}}catch(e){}
   if(!Array.isArray(a.cobros)){const v=JSON.parse(localStorage.getItem('nw_cobro')||'{}');a.cobros=[];if(v.pm)a.cobros.push({t:'pago_movil',d:v.pm});if(v.zelle)a.cobros.push({t:'otro',d:v.zelle})}
   return S.aj=a}
+const MULTA_DEF={basico:5,negocio:10,pro:15,empresarial:20};
+const multaDe=(plan,aj)=>{const v=aj&&aj.multas&&aj.multas[plan];return v!=null&&v!==''?+v:(MULTA_DEF[plan]||0)};
+const totF=f=>(+f.monto_usd||0)+(+f.multa_usd||0);
 async function tasasHoy(){try{return await rpc('admin_tasas',T())}catch(e){return {}}}
 const bsF=n=>'Bs '+Number(n).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function guardarAjustes(a){await rpc('admin_guardar_ajustes',{...T(),p_datos:a});S.aj=a}
@@ -321,22 +324,23 @@ async function imagenFactura(f,n){
   x.fillStyle='#2a2638';x.fillRect(80,580,920,2);
   x.fillStyle='#fff';x.font='600 36px system-ui';x.fillText(f.concepto.slice(0,30),80,640);x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText('Del '+fch(f.desde)+' al '+fch(f.hasta),80,684);
   x.fillStyle='#fff';x.font='700 40px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),1000,650);x.textAlign='left';
-  x.fillStyle='#2a2638';x.fillRect(80,730,920,2);
-  x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,838);x.font='26px system-ui';x.fillText('en dólares o USDT',120,878);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),960,872);x.textAlign='left';
-  const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,975);
-  if(!pag&&tz.usdt){x.fillStyle='#fff';x.font='600 30px system-ui';x.fillText('En bolívares (hoy): '+bsF(f.monto_usd*tz.usdt),80,1022);x.fillStyle='#9a94ad';x.font='24px system-ui';x.fillText('Tasa USDT Binance: '+bsF(tz.usdt)+' · cambia con el día',80,1056)}
+  const mu=+f.multa_usd||0;if(mu){x.fillStyle='#fbbf24';x.font='600 30px system-ui';x.fillText('Multa de reactivación',80,722);x.textAlign='right';x.fillText(usd(mu),1000,722);x.textAlign='left'}
+  x.fillStyle='#2a2638';x.fillRect(80,mu?742:730,920,2);
+  x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,838);x.font='26px system-ui';x.fillText('en dólares o USDT',120,878);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(totF(f)),960,872);x.textAlign='left';
+  const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):mu?'App bloqueada: paga para reactivarla':'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,975);
+  if(!pag&&tz.usdt){x.fillStyle='#fff';x.font='600 30px system-ui';x.fillText('En bolívares (hoy): '+bsF(totF(f)*tz.usdt),80,1022);x.fillStyle='#9a94ad';x.font='24px system-ui';x.fillText('Tasa USDT Binance: '+bsF(tz.usdt)+' · cambia con el día',80,1056)}
   const lc=lineasCobro(aj);let y=tz.usdt?1112:1050;x.fillStyle='#9a94ad';x.font='28px system-ui';
   if(!pag){x.fillText('Datos para pagar',80,y);y+=46;x.fillStyle='#fff';const fs=lc.length>4?26:30;x.font=fs+'px system-ui';
     lc.slice(0,tz.usdt?4:5).forEach(t=>{x.fillText(t.length>58?t.slice(0,57)+'…':t,80,y);y+=fs+14});if(!lc.length){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y)}}
-  x.fillStyle='#9a94ad';x.font='26px system-ui';x.fillText('Si no se paga, la app se bloquea '+((n.gracia_dias??3))+' días después del vencimiento.',80,1340);
-  x.fillText('Gracias por confiar en nerwire.',80,1384);
+  x.fillStyle='#9a94ad';x.font='24px system-ui';const mp=multaDe(n.plan,aj);x.fillText('Si no se paga, la app se bloquea '+((n.gracia_dias??3))+' días después del vencimiento.',80,1318);if(mp&&!n.demo)x.fillText('Para reactivarla hay una multa de '+usd(mp)+'.',80,1352);x.font='26px system-ui';
+  x.fillText('Gracias por confiar en nerwire.',80,1396);
   return await new Promise(r=>c.toBlob(r,'image/png'));
 }
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 async function enviarFactura(f,nid){
   const n=(S.ultimo&&S.ultimo.negocio&&S.ultimo.negocio.id==nid)?S.ultimo.negocio:(await rpc('admin_negocio',{...T(),p_id:nid})).negocio;
   const blob=await imagenFactura(f,n), file=new File([blob],'factura-'+f.numero+'.png',{type:'image/png'});
-  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':await (async()=>{const tz=await tasasHoy();return '\nSe paga en dólares o USDT'+(tz.usdt?'; en bolívares hoy son '+bsF(f.monto_usd*tz.usdt)+' (tasa USDT Binance '+bsF(tz.usdt)+')':'')+'. Cuando pagues, mándame la referencia por aquí.\n\n'+textoCobro(await ajustes())})());
+  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(totF(f))} (${f.concepto}${+f.multa_usd?' + multa de reactivación '+usd(f.multa_usd):''}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':await (async()=>{const tz=await tasasHoy();return '\nSe paga en dólares o USDT'+(tz.usdt?'; en bolívares hoy son '+bsF(totF(f)*tz.usdt)+' (tasa USDT Binance '+bsF(tz.usdt)+')':'')+'. Cuando pagues, mándame la referencia por aquí.\n\n'+textoCobro(await ajustes())})());
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
   toast('Factura descargada: adjúntala en el chat');setTimeout(()=>abrirWa(n.telefono_dueno||'',txt),700);
@@ -395,6 +399,9 @@ async function vAjustes(){
     <button class="btn mor full" style="margin-top:8px" id="gd">Guardar</button>
     <button class="btn wa full" style="margin-top:8px" id="md">📤 Mandar mis datos de pago por WhatsApp</button>
     <p style="color:var(--mut);font-size:12.5px;margin-top:6px">Para cobrar sin factura: eliges el contacto y le llegan todas tus cuentas.</p></div>
+   <div class="caja"><b>⏰ Multa por reactivar</b><p style="color:var(--mut);font-size:13px">Si un negocio deja pasar los días de gracia, la app se bloquea sola y su factura suma esta multa. Si lo desbloqueas tú a mano con «Reactivar», no se cobra.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${['basico','negocio','pro','empresarial'].map(k=>`<div><label>${PLANES[k].replace(/\s*\$.*/,'')} ($)</label><input class="mu" data-p="${k}" inputmode="decimal" value="${multaDe(k,aj)}"></div>`).join('')}</div>
+    <button class="btn mor full" style="margin-top:12px" id="gm">Guardar multas</button></div>
    <div class="caja"><b>Cambiar clave</b><label>Clave actual</label><input id="ca" type="password"><label>Clave nueva (10+ caracteres)</label><input id="cn" type="password">
     <button class="btn full" style="margin-top:12px" id="cc">Cambiar clave</button></div>
    <div class="caja"><b>🔐 Equipos autorizados</b><p style="color:var(--mut);font-size:13px">Solo estos equipos pueden abrir el panel, aunque alguien sepa tu clave.</p><div id="eqs" class="lista">Cargando…</div>
@@ -416,6 +423,8 @@ async function vAjustes(){
     $('#cbs').querySelectorAll('select').forEach(s=>s.onchange=()=>{leer();pintC()});
     $('#cbs').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{leer();cob.splice(+b.dataset.x,1);pintC()})};
   pintC();
+  $('#gm').onclick=async()=>{const mu={};for(const e of document.querySelectorAll('.mu')){const v=+e.value.replace(',','.');if(!(v>=0&&v<=500))return toast('Multa inválida');mu[e.dataset.p]=v}
+    await guardarAjustes({...(await ajustes()),multas:mu});toast('Multas guardadas')};
   $('#mc').onclick=()=>{leer();if(cob.length>=10)return toast('Máximo 10');cob.push({t:'pago_movil',d:''});pintC()};
   $('#gd').onclick=async()=>{leer();await guardarAjustes({...(await ajustes()),cobros:cob.filter(c=>c.d.trim())});localStorage.removeItem('nw_cobro');toast('Guardado')};
   $('#md').onclick=async()=>{leer();const t=textoCobro({cobros:cob});if(!t)return toast('Primero escribe al menos una cuenta');abrirWa('',t)};
