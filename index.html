@@ -301,11 +301,13 @@ const MSJS={A:['Cercano','¡Hola! 👋 Te comparto el acceso a tu nueva app para
 async function ajustes(){if(S.aj)return S.aj;let a={};try{a=await rpc('admin_ajustes',T())||{}}catch(e){}
   if(!Array.isArray(a.cobros)){const v=JSON.parse(localStorage.getItem('nw_cobro')||'{}');a.cobros=[];if(v.pm)a.cobros.push({t:'pago_movil',d:v.pm});if(v.zelle)a.cobros.push({t:'otro',d:v.zelle})}
   return S.aj=a}
+async function tasasHoy(){try{return await rpc('admin_tasas',T())}catch(e){return {}}}
+const bsF=n=>'Bs '+Number(n).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function guardarAjustes(a){await rpc('admin_guardar_ajustes',{...T(),p_datos:a});S.aj=a}
 function lineasCobro(a){return (a.cobros||[]).filter(c=>c.d&&c.d.trim()).map(c=>(TIPOS_COBRO[c.t]||['Otro'])[0]+': '+c.d.trim())}
 function textoCobro(a){const l=lineasCobro(a);return l.length?'Datos para pagar:\n'+l.map(x=>'• '+x).join('\n'):''}
 async function imagenFactura(f,n){
-  const aj=await ajustes();
+  const aj=await ajustes(),tz=await tasasHoy();
   const c=document.createElement('canvas');c.width=1080;c.height=1440;const x=c.getContext('2d');
   x.fillStyle='#0b0a10';x.fillRect(0,0,1080,1440);
   const g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,'#8b5cf6');g.addColorStop(1,'#ef4444');x.fillStyle=g;x.fillRect(0,0,1080,16);
@@ -320,11 +322,12 @@ async function imagenFactura(f,n){
   x.fillStyle='#fff';x.font='600 36px system-ui';x.fillText(f.concepto.slice(0,30),80,640);x.fillStyle='#9a94ad';x.font='28px system-ui';x.fillText('Del '+fch(f.desde)+' al '+fch(f.hasta),80,684);
   x.fillStyle='#fff';x.font='700 40px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),1000,650);x.textAlign='left';
   x.fillStyle='#2a2638';x.fillRect(80,730,920,2);
-  x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,860);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),960,872);x.textAlign='left';
-  const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,990);
-  const lc=lineasCobro(aj);let y=1050;x.fillStyle='#9a94ad';x.font='28px system-ui';
+  x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,838);x.font='26px system-ui';x.fillText('en dólares o USDT',120,878);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),960,872);x.textAlign='left';
+  const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,975);
+  if(!pag&&tz.usdt){x.fillStyle='#fff';x.font='600 30px system-ui';x.fillText('En bolívares (hoy): '+bsF(f.monto_usd*tz.usdt),80,1022);x.fillStyle='#9a94ad';x.font='24px system-ui';x.fillText('Tasa USDT Binance: '+bsF(tz.usdt)+' · cambia con el día',80,1056)}
+  const lc=lineasCobro(aj);let y=tz.usdt?1112:1050;x.fillStyle='#9a94ad';x.font='28px system-ui';
   if(!pag){x.fillText('Datos para pagar',80,y);y+=46;x.fillStyle='#fff';const fs=lc.length>4?26:30;x.font=fs+'px system-ui';
-    lc.slice(0,5).forEach(t=>{x.fillText(t.length>58?t.slice(0,57)+'…':t,80,y);y+=fs+14});if(!lc.length){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y)}}
+    lc.slice(0,tz.usdt?4:5).forEach(t=>{x.fillText(t.length>58?t.slice(0,57)+'…':t,80,y);y+=fs+14});if(!lc.length){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y)}}
   x.fillStyle='#9a94ad';x.font='26px system-ui';x.fillText('Si no se paga, la app se bloquea '+((n.gracia_dias??3))+' días después del vencimiento.',80,1340);
   x.fillText('Gracias por confiar en nerwire.',80,1384);
   return await new Promise(r=>c.toBlob(r,'image/png'));
@@ -333,7 +336,7 @@ function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
 async function enviarFactura(f,nid){
   const n=(S.ultimo&&S.ultimo.negocio&&S.ultimo.negocio.id==nid)?S.ultimo.negocio:(await rpc('admin_negocio',{...T(),p_id:nid})).negocio;
   const blob=await imagenFactura(f,n), file=new File([blob],'factura-'+f.numero+'.png',{type:'image/png'});
-  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':' Cuando pagues, mándame la referencia por aquí.\n\n'+textoCobro(await ajustes()));
+  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':await (async()=>{const tz=await tasasHoy();return '\nSe paga en dólares o USDT'+(tz.usdt?'; en bolívares hoy son '+bsF(f.monto_usd*tz.usdt)+' (tasa USDT Binance '+bsF(tz.usdt)+')':'')+'. Cuando pagues, mándame la referencia por aquí.\n\n'+textoCobro(await ajustes())})());
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
   toast('Factura descargada: adjúntala en el chat');setTimeout(()=>abrirWa(n.telefono_dueno||'',txt),700);
