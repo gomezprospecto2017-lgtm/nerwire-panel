@@ -111,7 +111,7 @@ const ICO={
 
 // ---------- Entrar ----------
 function pantallaLogin(err){
-  const alta=new URLSearchParams(location.search).get('alta');
+  const alta=new URLSearchParams(location.search).get('alta')||S.alta;
   const eq=localStorage.getItem('nw_eq');
   const cab=`<div class="fila" style="margin-bottom:18px"><img src="icono.svg" alt="" style="width:50px;height:50px;border-radius:14px"><div><b style="font-size:20px">Panel nerwire</b><div style="color:var(--mut);font-size:13px">Solo para el dueño</div></div></div>`;
   if(alta){
@@ -123,13 +123,17 @@ function pantallaLogin(err){
      <label>Nombre de este equipo</label><input id="eqn" value="${/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Mi teléfono':'Mi PC'}">
      <button class="btn mor full" id="ent" style="margin-top:18px">Autorizar y entrar</button></div></div>`;
     $('#ent').onclick=async()=>{try{$('#ent').disabled=true;const r=await rpc('admin_alta',{p_codigo:alta,p_usuario:$('#u').value.trim(),p_clave:$('#c').value,p_nombre:$('#eqn').value});
-      localStorage.setItem('nw_eq',r.llave);S.token=r.token;localStorage.setItem('nw_t',S.token);history.replaceState(null,'',location.pathname);toast('Teléfono autorizado');ir('inicio')}catch(e){pantallaLogin(e.message)}};
+      localStorage.setItem('nw_eq',r.llave);S.token=r.token;localStorage.setItem('nw_t',S.token);S.alta=null;history.replaceState(null,'',location.pathname);toast('Teléfono autorizado');ir('inicio')}catch(e){pantallaLogin(e.message)}};
     return;
   }
   if(!eq){
     app.innerHTML=`<div class="login"><div class="caja">${cab}
      <div class="aviso">🔒 Este teléfono no está autorizado para el panel.</div>
-     <p style="color:var(--mut);font-size:14px;line-height:1.5">Por seguridad, el panel solo abre en equipos que tú autorizas. Abre aquí tu <b>enlace de alta</b> (sirve una vez) o, desde un equipo ya autorizado, ve a <b>Ajustes → Autorizar otro equipo</b>.</p></div></div>`;
+     <p style="color:var(--mut);font-size:14px;line-height:1.5">Por seguridad, el panel solo abre en equipos que tú autorizas. Pega aquí tu <b>enlace de alta</b> (sirve una vez). Si no tienes uno, pídelo desde un equipo ya autorizado en <b>Ajustes → Autorizar otro equipo</b>.</p>
+     <label>Enlace de alta</label><input id="lk" placeholder="Pega el enlace aquí" autocomplete="off">
+     <button class="btn mor full" id="usar" style="margin-top:14px">Continuar</button></div></div>`;
+    $('#usar').onclick=()=>{const v=$('#lk').value.trim();const m=v.match(/alta=([0-9a-f]{32,})/i)||v.match(/^([0-9a-f]{32,})$/i);
+      if(!m)return toast('Ese enlace no es válido');S.alta=m[1];pantallaLogin()};
     return;
   }
   app.innerHTML=`<div class="login"><div class="caja">${cab}
