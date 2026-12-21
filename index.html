@@ -294,9 +294,9 @@ function abrirWa(tel,txt){window.open('https://wa.me/'+String(tel||'').replace(/
 
 // ---------- Factura como imagen → WhatsApp ----------
 const TIPOS_COBRO={pago_movil:['Pago Móvil','Banesco · 0412-0000000 · V-00000000'],binance:['Binance / USDT','correo o Pay ID'],transferencia:['Transferencia','Banco · N.º de cuenta · titular · cédula'],efectivo:['Efectivo','Ej.: dólares en persona'],otro:['Otro','Lo que quieras poner']};
-const MSJS={A:['Cercano','¡Hola! 👋 Te comparto el acceso a nerwire Ventas, tu nueva app para manejar el inventario y las ventas de tu negocio. Ábrela aquí (sirve una sola vez y vence en 48 horas): {enlace}'],
- B:['Formal','Bienvenido a nerwire Ventas. Este es el enlace privado para activar el sistema de inventario y ventas de su negocio. Es de un solo uso y vence en 48 horas: {enlace}'],
- C:['Corto','Tu app nerwire Ventas ya está lista 🚀 Actívala aquí: {enlace} (un solo uso, 48 h)'],
+const MSJS={A:['Cercano','¡Hola! 👋 Te comparto el acceso a tu nueva app para administrar el inventario y las ventas de tu negocio. Ábrela aquí (sirve una sola vez y vence en 48 horas): {enlace}'],
+ B:['Formal','Bienvenido a nerwire. Este es el enlace privado para activar el sistema de inventario y ventas de su negocio. Es de un solo uso y vence en 48 horas: {enlace}'],
+ C:['Corto','Tu app ya está lista 🚀 Actívala aquí: {enlace} (un solo uso, 48 h)'],
  P:['Mío','']};
 async function ajustes(){if(S.aj)return S.aj;let a={};try{a=await rpc('admin_ajustes',T())||{}}catch(e){}
   if(!Array.isArray(a.cobros)){const v=JSON.parse(localStorage.getItem('nw_cobro')||'{}');a.cobros=[];if(v.pm)a.cobros.push({t:'pago_movil',d:v.pm});if(v.zelle)a.cobros.push({t:'otro',d:v.zelle})}
@@ -381,7 +381,7 @@ function vInvitar(){
      <button class="btn wa full" id="w1" style="margin-top:8px">1 · Mandar el enlace</button><button class="btn wa full" id="w2" style="margin-top:8px">2 · Mandar el código (en otro mensaje)</button>
      <button class="btn full" id="cp" style="margin-top:8px">📋 Copiar enlace y código</button>
      <p style="color:var(--mut);font-size:12.5px;margin-top:8px">${tel?'Se abre el chat de ese número.':'Sin número: WhatsApp te deja elegir a quién mandarlo.'} Manda el enlace y el código en mensajes separados. El código no se vuelve a mostrar.</p></div>`;
-    const base=msj=='P'?mp:MSJS[msj][1],txt1=base.includes('{enlace}')?base.split('{enlace}').join(link):base+' '+link,txt2='Tu código para crear el negocio en nerwire Ventas es: '+r.codigo+'. No lo compartas con nadie.';
+    const base=msj=='P'?mp:MSJS[msj][1],txt1=base.includes('{enlace}')?base.split('{enlace}').join(link):base+' '+link,txt2='Tu código para crear tu negocio es: '+r.codigo+'. No lo compartas con nadie.';
     $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt1+'\n\n'+txt2);toast('Copiado')}catch(e){prompt('Copia esto:',txt1+' — '+txt2)}};
     $('#w1').onclick=()=>abrirWa(tel,txt1);
     $('#w2').onclick=()=>abrirWa(tel,txt2)};
