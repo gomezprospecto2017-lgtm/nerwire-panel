@@ -288,7 +288,7 @@ function editar(id){
   m.querySelector('#ok').onclick=async()=>{const g=s=>m.querySelector(s).value;
     await rpc('admin_editar_negocio',{...T(),p_negocio:id,p_datos:{plan:g('#pl'),precio_mensual:+g('#pr'),gracia_dias:+g('#gr'),nombre_dueno:g('#nd'),telefono_dueno:g('#te').replace(/\D/g,''),ciudad:g('#ci'),nota_admin:g('#no')}});m.remove();toast('Guardado');ir('negocio',id)};
 }
-function abrirWa(tel,txt){window.open('https://wa.me/'+String(tel).replace(/\D/g,'')+'?text='+encodeURIComponent(txt),'_blank')}
+function abrirWa(tel,txt){window.open('https://wa.me/'+String(tel||'').replace(/\D/g,'')+'?text='+encodeURIComponent(txt),'_blank')}
 
 // ---------- Factura como imagen → WhatsApp ----------
 function datosCobro(){return JSON.parse(localStorage.getItem('nw_cobro')||'{"pm":"","zelle":"","nombre":"nerwire"}')}
@@ -343,16 +343,19 @@ function vInvitar(){
    <div class="caja"><p style="color:var(--mut);font-size:13.5px">Se crea un enlace que sirve <b>una sola vez</b> y vence en 48 horas, más un código de 6 números. El cliente abre el enlace, pone el código y crea su negocio. Nadie más puede usarlo.</p>
    <label>Tipo de negocio</label><select id="ru">${Object.entries(RUBROS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
    <label>Plan</label><select id="pl">${Object.entries(PLANES).filter(([k])=>k!='prueba').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-   <label>WhatsApp del cliente (con 58, sin +)</label><input id="te" inputmode="tel" placeholder="584121234567">
+   <label>WhatsApp del cliente (opcional · con 58, sin +)</label><input id="te" inputmode="tel" placeholder="584121234567">
    <button class="btn mor full" id="ok" style="margin-top:16px">Crear invitación</button></div><div id="res"></div>`);
-  $('#ok').onclick=async()=>{const tel=$('#te').value.replace(/\D/g,'');if(tel.length<10)return toast('Escribe el WhatsApp del cliente');
-    const r=await rpc('admin_invitar',{...T(),p_rubro:$('#ru').value,p_plan:$('#pl').value,p_telefono:tel});
+  $('#ok').onclick=async()=>{const tel=$('#te').value.replace(/\D/g,'');if(tel&&tel.length<10)return toast('Ese número está incompleto (o déjalo vacío)');
+    const r=await rpc('admin_invitar',{...T(),p_rubro:$('#ru').value,p_plan:$('#pl').value,p_telefono:tel||null});
     const link=URL_APP_CLIENTES+'?inv='+r.token;
     $('#res').innerHTML=`<div class="caja" style="border-color:#4c2d8f"><b>Invitación lista</b><div class="lista"><div><span>Código</span><b style="font-size:24px;letter-spacing:4px">${r.codigo}</b></div><div><span>Vence</span>${new Date(r.vence).toLocaleString('es-VE')}</div></div>
      <button class="btn wa full" id="w1" style="margin-top:8px">1 · Mandar el enlace</button><button class="btn wa full" id="w2" style="margin-top:8px">2 · Mandar el código (en otro mensaje)</button>
-     <p style="color:var(--mut);font-size:12.5px;margin-top:8px">El código no se vuelve a mostrar. La app de los negocios todavía se está construyendo: el enlace funcionará cuando esté lista.</p></div>`;
-    $('#w1').onclick=()=>abrirWa(tel,'¡Bienvenido a nerwire! Abre este enlace para crear tu negocio (sirve una sola vez, vence en 48 horas): '+link);
-    $('#w2').onclick=()=>abrirWa(tel,'Tu código para crear el negocio en nerwire es: '+r.codigo+'. No lo compartas con nadie.')};
+     <button class="btn full" id="cp" style="margin-top:8px">📋 Copiar enlace y código</button>
+     <p style="color:var(--mut);font-size:12.5px;margin-top:8px">${tel?'Se abre el chat de ese número.':'Sin número: WhatsApp te deja elegir a quién mandarlo.'} Manda el enlace y el código en mensajes separados. El código no se vuelve a mostrar.</p></div>`;
+    const txt1='¡Bienvenido a nerwire! Abre este enlace para crear tu negocio (sirve una sola vez, vence en 48 horas): '+link,txt2='Tu código para crear el negocio en nerwire es: '+r.codigo+'. No lo compartas con nadie.';
+    $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt1+'\n\n'+txt2);toast('Copiado')}catch(e){prompt('Copia esto:',txt1+' — '+txt2)}};
+    $('#w1').onclick=()=>abrirWa(tel,txt1);
+    $('#w2').onclick=()=>abrirWa(tel,txt2)};
 }
 
 // ---------- Ajustes ----------
