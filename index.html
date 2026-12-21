@@ -75,6 +75,8 @@ input:focus,select:focus{border-color:var(--mor)}
 .vacio{color:var(--mut);text-align:center;padding:24px}
 #inst{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;border:0;border-radius:99px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);background:linear-gradient(135deg,#8b5cf6,#ef4444);color:#fff;white-space:nowrap}
 .btn-inst{display:flex;width:100%;margin-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #2a2638;background:#15131d;color:#c4c0d4;font-weight:600;font:inherit;cursor:pointer}.chips button.on{border-color:#8b5cf6;background:#241a3d;color:#fff}
+textarea{width:100%;box-sizing:border-box;background:#15131d;border:1px solid #2a2638;border-radius:12px;color:#fff;padding:10px;font:inherit}
 </style>
 </head>
 <body>
@@ -146,7 +148,7 @@ function pantallaLogin(err){
   $('#ent').onclick=async()=>{try{$('#ent').disabled=true;S.token=(await rpc('admin_login',{p_usuario:$('#u').value.trim(),p_clave:$('#c').value,p_equipo:eq})).token;localStorage.setItem('nw_t',S.token);ir('inicio')}
     catch(e){if(/^EQUIPO/.test(e.message))localStorage.removeItem('nw_eq');pantallaLogin(e.message)}};
 }
-function salir(vencida){if(S.token&&!vencida)rpc('admin_salir',T()).catch(()=>{});S.token=null;localStorage.removeItem('nw_t');pantallaLogin(vencida?'La sesión venció. Entre de nuevo.':'')}
+function salir(vencida){if(S.token&&!vencida)rpc('admin_salir',T()).catch(()=>{});S.token=null;S.aj=null;localStorage.removeItem('nw_t');pantallaLogin(vencida?'La sesión venció. Entre de nuevo.':'')}
 
 // ---------- Marco ----------
 function marco(titulo,sub,html){
@@ -291,8 +293,19 @@ function editar(id){
 function abrirWa(tel,txt){window.open('https://wa.me/'+String(tel||'').replace(/\D/g,'')+'?text='+encodeURIComponent(txt),'_blank')}
 
 // ---------- Factura como imagen → WhatsApp ----------
-function datosCobro(){return JSON.parse(localStorage.getItem('nw_cobro')||'{"pm":"","zelle":"","nombre":"nerwire"}')}
+const TIPOS_COBRO={pago_movil:['Pago Móvil','Banesco · 0412-0000000 · V-00000000'],binance:['Binance / USDT','correo o Pay ID'],transferencia:['Transferencia','Banco · N.º de cuenta · titular · cédula'],efectivo:['Efectivo','Ej.: dólares en persona'],otro:['Otro','Lo que quieras poner']};
+const MSJS={A:['Cercano','¡Hola! 👋 Te comparto el acceso a tu nueva app para manejar el inventario y las ventas de tu negocio. Ábrela aquí (sirve una sola vez y vence en 48 horas): {enlace}'],
+ B:['Formal','Bienvenido a nerwire. Este es el enlace privado para activar el sistema de inventario y ventas de su negocio. Es de un solo uso y vence en 48 horas: {enlace}'],
+ C:['Corto','Tu app ya está lista 🚀 Actívala aquí: {enlace} (un solo uso, 48 h)'],
+ P:['Mío','']};
+async function ajustes(){if(S.aj)return S.aj;let a={};try{a=await rpc('admin_ajustes',T())||{}}catch(e){}
+  if(!Array.isArray(a.cobros)){const v=JSON.parse(localStorage.getItem('nw_cobro')||'{}');a.cobros=[];if(v.pm)a.cobros.push({t:'pago_movil',d:v.pm});if(v.zelle)a.cobros.push({t:'otro',d:v.zelle})}
+  return S.aj=a}
+async function guardarAjustes(a){await rpc('admin_guardar_ajustes',{...T(),p_datos:a});S.aj=a}
+function lineasCobro(a){return (a.cobros||[]).filter(c=>c.d&&c.d.trim()).map(c=>(TIPOS_COBRO[c.t]||['Otro'])[0]+': '+c.d.trim())}
+function textoCobro(a){const l=lineasCobro(a);return l.length?'Datos para pagar:\n'+l.map(x=>'• '+x).join('\n'):''}
 async function imagenFactura(f,n){
+  const aj=await ajustes();
   const c=document.createElement('canvas');c.width=1080;c.height=1440;const x=c.getContext('2d');
   x.fillStyle='#0b0a10';x.fillRect(0,0,1080,1440);
   const g=x.createLinearGradient(0,0,1080,0);g.addColorStop(0,'#8b5cf6');g.addColorStop(1,'#ef4444');x.fillStyle=g;x.fillRect(0,0,1080,16);
@@ -309,9 +322,9 @@ async function imagenFactura(f,n){
   x.fillStyle='#2a2638';x.fillRect(80,730,920,2);
   x.fillStyle=g;rr(x,80,770,920,150,28);x.fill();x.fillStyle='#fff';x.font='600 34px system-ui';x.fillText('TOTAL A PAGAR',120,860);x.font='900 70px system-ui';x.textAlign='right';x.fillText(usd(f.monto_usd),960,872);x.textAlign='left';
   const pag=f.estado=='pagada';x.font='800 34px system-ui';x.fillStyle=pag?'#4ade80':'#fbbf24';x.fillText(pag?'✓ PAGADA'+(f.metodo?' · '+f.metodo:''):'Pagar a más tardar el '+fch(addD(f.desde,n.gracia_dias??3)),80,990);
-  const d=datosCobro();let y=1060;x.fillStyle='#9a94ad';x.font='28px system-ui';
-  if(!pag){x.fillText('Datos para pagar',80,y);y+=48;x.fillStyle='#fff';x.font='32px system-ui';
-    if(d.pm){x.fillText('Pago Móvil: '+d.pm,80,y);y+=48}if(d.zelle){x.fillText('Zelle: '+d.zelle,80,y);y+=48}if(!d.pm&&!d.zelle){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y);y+=48}}
+  const lc=lineasCobro(aj);let y=1050;x.fillStyle='#9a94ad';x.font='28px system-ui';
+  if(!pag){x.fillText('Datos para pagar',80,y);y+=46;x.fillStyle='#fff';const fs=lc.length>4?26:30;x.font=fs+'px system-ui';
+    lc.slice(0,5).forEach(t=>{x.fillText(t.length>58?t.slice(0,57)+'…':t,80,y);y+=fs+14});if(!lc.length){x.fillStyle='#9a94ad';x.fillText('(Escribe tus datos de cobro en Ajustes)',80,y)}}
   x.fillStyle='#9a94ad';x.font='26px system-ui';x.fillText('Si no se paga, la app se bloquea '+((n.gracia_dias??3))+' días después del vencimiento.',80,1340);
   x.fillText('Gracias por confiar en nerwire.',80,1384);
   return await new Promise(r=>c.toBlob(r,'image/png'));
@@ -320,7 +333,7 @@ function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
 async function enviarFactura(f,nid){
   const n=(S.ultimo&&S.ultimo.negocio&&S.ultimo.negocio.id==nid)?S.ultimo.negocio:(await rpc('admin_negocio',{...T(),p_id:nid})).negocio;
   const blob=await imagenFactura(f,n), file=new File([blob],'factura-'+f.numero+'.png',{type:'image/png'});
-  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':' Cuando pagues, mándame la referencia por aquí.');
+  const txt=`Hola ${(n.nombre_dueno||'').split(' ')[0]}, te envío la factura #${f.numero} de nerwire por ${usd(f.monto_usd)} (${f.concepto}).`+(f.estado=='pagada'?' ¡Gracias por tu pago!':' Cuando pagues, mándame la referencia por aquí.\n\n'+textoCobro(await ajustes()));
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
   toast('Factura descargada: adjúntala en el chat');setTimeout(()=>abrirWa(n.telefono_dueno||'',txt),700);
@@ -344,15 +357,24 @@ function vInvitar(){
    <label>Tipo de negocio</label><select id="ru">${Object.entries(RUBROS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
    <label>Plan</label><select id="pl">${Object.entries(PLANES).filter(([k])=>k!='prueba').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
    <label>WhatsApp del cliente (opcional · con 58, sin +)</label><input id="te" inputmode="tel" placeholder="584121234567">
+   <label>Mensaje que se le manda</label><div class="chips" id="ms">${Object.entries(MSJS).map(([k,v])=>`<button data-m="${k}">${v[0]}</button>`).join('')}</div>
+   <div id="vm" style="background:#0f0d16;border:1px solid #2a2638;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#c4c0d4;margin-top:8px;white-space:pre-wrap"></div>
+   <textarea id="mp" rows="4" style="display:none;margin-top:8px" placeholder="Escribe tu mensaje. Pon {enlace} donde va el enlace."></textarea>
    <button class="btn mor full" id="ok" style="margin-top:16px">Crear invitación</button></div><div id="res"></div>`);
+  let msj='A';const pintM=()=>{$('#ms').querySelectorAll('button').forEach(b=>b.className=b.dataset.m==msj?'on':'');$('#mp').style.display=msj=='P'?'':'none';
+    $('#vm').textContent=(msj=='P'?($('#mp').value||'(escribe tu mensaje abajo)'):MSJS[msj][1]).replace('{enlace}','nerwire-app/?i=…')};
+  ajustes().then(a=>{msj=MSJS[a.msj]?a.msj:'A';$('#mp').value=a.msjp||'';pintM()});
+  $('#ms').querySelectorAll('button').forEach(b=>b.onclick=()=>{msj=b.dataset.m;pintM()});$('#mp').oninput=pintM;
   $('#ok').onclick=async()=>{const tel=$('#te').value.replace(/\D/g,'');if(tel&&tel.length<10)return toast('Ese número está incompleto (o déjalo vacío)');
+    const mp=$('#mp').value.trim();if(msj=='P'&&mp.length<5)return toast('Escribe tu mensaje o elige otro');
     const r=await rpc('admin_invitar',{...T(),p_rubro:$('#ru').value,p_plan:$('#pl').value,p_telefono:tel||null});
-    const link=URL_APP_CLIENTES+'?inv='+r.token;
+    const link=URL_APP_CLIENTES+'?i='+r.token;
+    ajustes().then(a=>{if(a.msj!=msj||(msj=='P'&&a.msjp!=mp))guardarAjustes({...a,msj,msjp:msj=='P'?mp:(a.msjp||'')}).catch(()=>{})});
     $('#res').innerHTML=`<div class="caja" style="border-color:#4c2d8f"><b>Invitación lista</b><div class="lista"><div><span>Código</span><b style="font-size:24px;letter-spacing:4px">${r.codigo}</b></div><div><span>Vence</span>${new Date(r.vence).toLocaleString('es-VE')}</div></div>
      <button class="btn wa full" id="w1" style="margin-top:8px">1 · Mandar el enlace</button><button class="btn wa full" id="w2" style="margin-top:8px">2 · Mandar el código (en otro mensaje)</button>
      <button class="btn full" id="cp" style="margin-top:8px">📋 Copiar enlace y código</button>
      <p style="color:var(--mut);font-size:12.5px;margin-top:8px">${tel?'Se abre el chat de ese número.':'Sin número: WhatsApp te deja elegir a quién mandarlo.'} Manda el enlace y el código en mensajes separados. El código no se vuelve a mostrar.</p></div>`;
-    const txt1='¡Bienvenido a nerwire! Abre este enlace para crear tu negocio (sirve una sola vez, vence en 48 horas): '+link,txt2='Tu código para crear el negocio en nerwire es: '+r.codigo+'. No lo compartas con nadie.';
+    const base=msj=='P'?mp:MSJS[msj][1],txt1=base.includes('{enlace}')?base.split('{enlace}').join(link):base+' '+link,txt2='Tu código para crear el negocio en nerwire es: '+r.codigo+'. No lo compartas con nadie.';
     $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt1+'\n\n'+txt2);toast('Copiado')}catch(e){prompt('Copia esto:',txt1+' — '+txt2)}};
     $('#w1').onclick=()=>abrirWa(tel,txt1);
     $('#w2').onclick=()=>abrirWa(tel,txt2)};
@@ -362,13 +384,14 @@ function vInvitar(){
 async function pintarEquipos(){const l=await rpc('admin_equipos_lista',T());const e=$('#eqs');if(!e)return;
   e.innerHTML=l.map(q=>`<div><span>${esc(q.nombre)}${q.este?' <b style="color:#a78bfa">(este)</b>':''}<br><small style="color:var(--mut)">${hace(q.uso)}</small></span>${q.este?'':`<button class="btn" style="margin:0;padding:6px 12px;color:#fca5a5" data-q="${esc(q.id)}">Quitar</button>`}</div>`).join('');
   e.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{await rpc('admin_apagar_equipo',{...T(),p_id:b.dataset.q});toast('Equipo quitado');pintarEquipos()})}
-function vAjustes(){
-  const d=datosCobro();
+async function vAjustes(){
+  const aj=await ajustes();let cob=(aj.cobros||[]).map(c=>({...c}));if(!cob.length)cob=[{t:'pago_movil',d:''}];
   marco('Ajustes','',`
-   <div class="caja"><b>Tus datos de cobro</b><p style="color:var(--mut);font-size:13px">Salen en las facturas. Se guardan solo en este teléfono.</p>
-    <label>Pago Móvil (banco · teléfono · cédula)</label><input id="pm" value="${esc(d.pm)}" placeholder="Banesco · 0412-0000000 · V-00000000">
-    <label>Zelle / Binance</label><input id="ze" value="${esc(d.zelle)}">
-    <button class="btn mor full" style="margin-top:12px" id="gd">Guardar</button></div>
+   <div class="caja"><b>💰 Cómo te pagan</b><p style="color:var(--mut);font-size:13px">Pon todas las cuentas que quieras. Salen en las facturas y en el botón de abajo. Quedan guardadas en tu sistema (sirven en cualquier equipo tuyo).</p>
+    <div id="cbs"></div><button class="btn full" style="margin-top:8px" id="mc">+ Agregar otra forma de pago</button>
+    <button class="btn mor full" style="margin-top:8px" id="gd">Guardar</button>
+    <button class="btn wa full" style="margin-top:8px" id="md">📤 Mandar mis datos de pago por WhatsApp</button>
+    <p style="color:var(--mut);font-size:12.5px;margin-top:6px">Para cobrar sin factura: eliges el contacto y le llegan todas tus cuentas.</p></div>
    <div class="caja"><b>Cambiar clave</b><label>Clave actual</label><input id="ca" type="password"><label>Clave nueva (10+ caracteres)</label><input id="cn" type="password">
     <button class="btn full" style="margin-top:12px" id="cc">Cambiar clave</button></div>
    <div class="caja"><b>🔐 Equipos autorizados</b><p style="color:var(--mut);font-size:13px">Solo estos equipos pueden abrir el panel, aunque alguien sepa tu clave.</p><div id="eqs" class="lista">Cargando…</div>
@@ -382,7 +405,17 @@ function vAjustes(){
     const m=modal(`<h3>Autorizar otro equipo</h3><p style="color:var(--mut)">Abre este enlace en el otro teléfono o PC. Sirve <b>una sola vez</b> y vence en 24 horas. No lo compartas.</p>
      <input id="lk" value="${esc(url)}" readonly><button class="btn mor full" id="cp" style="margin-top:10px">Copiar enlace</button>`);
     m.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Copiado')}catch(e){m.querySelector('#lk').select()}}};
-  $('#gd').onclick=()=>{localStorage.setItem('nw_cobro',JSON.stringify({pm:$('#pm').value,zelle:$('#ze').value}));toast('Guardado')};
+  const leer=()=>{$('#cbs').querySelectorAll('.cb').forEach((e,i)=>{cob[i]={t:e.querySelector('select').value,d:e.querySelector('input').value.slice(0,120)}})};
+  const pintC=()=>{$('#cbs').innerHTML=cob.map((c,i)=>`<div class="cb" style="border:1px solid #2a2638;border-radius:12px;padding:10px;margin-top:8px">
+     <div style="display:flex;gap:8px"><select style="flex:1;margin:0">${Object.entries(TIPOS_COBRO).map(([k,v])=>`<option value="${k}"${k==c.t?' selected':''}>${v[0]}</option>`).join('')}</select>
+     <button class="btn" style="margin:0;padding:6px 12px;color:#fca5a5" data-x="${i}">Quitar</button></div>
+     <input style="margin-top:8px" maxlength="120" value="${esc(c.d||'')}" placeholder="${esc((TIPOS_COBRO[c.t]||TIPOS_COBRO.otro)[1])}"></div>`).join('');
+    $('#cbs').querySelectorAll('select').forEach(s=>s.onchange=()=>{leer();pintC()});
+    $('#cbs').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{leer();cob.splice(+b.dataset.x,1);pintC()})};
+  pintC();
+  $('#mc').onclick=()=>{leer();if(cob.length>=10)return toast('Máximo 10');cob.push({t:'pago_movil',d:''});pintC()};
+  $('#gd').onclick=async()=>{leer();await guardarAjustes({...(await ajustes()),cobros:cob.filter(c=>c.d.trim())});localStorage.removeItem('nw_cobro');toast('Guardado')};
+  $('#md').onclick=async()=>{leer();const t=textoCobro({cobros:cob});if(!t)return toast('Primero escribe al menos una cuenta');abrirWa('',t)};
   $('#cc').onclick=async()=>{try{await rpc('admin_cambiar_clave',{...T(),p_actual:$('#ca').value,p_nueva:$('#cn').value});toast('Clave cambiada');$('#ca').value=$('#cn').value=''}catch(e){toast(e.message)}};
   $('#bd').onclick=()=>{const m=modal(`<h3>¿Borrar los negocios DEMO?</h3><p style="color:var(--mut)">Solo los marcados DEMO. Los clientes reales no se tocan.</p><button class="btn rojo full" id="ok" style="margin-top:12px">Sí, borrar DEMO</button>`);
     m.querySelector('#ok').onclick=async()=>{const k=await rpc('admin_borrar_demo',T());m.remove();toast(k+' borrados');ir('inicio')}};
