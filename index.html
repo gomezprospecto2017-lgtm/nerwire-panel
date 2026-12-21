@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://ahzooldtpwovzsktfiax.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a10">
 <meta name="robots" content="noindex,nofollow">
@@ -95,6 +97,7 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 async function rpc(fn,args={}){
   const r=await fetch(URL_SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
   const j=await r.json().catch(()=>null);
+  if(r.ok&&j&&typeof j==='object'&&!Array.isArray(j)&&typeof j.error==='string')throw new Error(j.error);
   if(!r.ok){const m=(j&&j.message)||'Error';if(/Sesión vencida/.test(m)){salir(true)}throw new Error(m)}
   return j;
 }
@@ -108,21 +111,43 @@ const ICO={
 
 // ---------- Entrar ----------
 function pantallaLogin(err){
-  app.innerHTML=`<div class="login"><div class="caja">
-   <div class="fila" style="margin-bottom:18px"><div class="logo" style="width:46px;height:46px;font-size:24px">n</div><div><b style="font-size:20px">Panel nerwire</b><div style="color:var(--mut);font-size:13px">Solo para el dueño</div></div></div>
-   ${err?`<div class="aviso">${esc(err)}</div>`:''}
+  const alta=new URLSearchParams(location.search).get('alta');
+  const eq=localStorage.getItem('nw_eq');
+  const cab=`<div class="fila" style="margin-bottom:18px"><img src="icono.svg" alt="" style="width:50px;height:50px;border-radius:14px"><div><b style="font-size:20px">Panel nerwire</b><div style="color:var(--mut);font-size:13px">Solo para el dueño</div></div></div>`;
+  if(alta){
+    app.innerHTML=`<div class="login"><div class="caja">${cab}
+     <div class="aviso v" style="margin-bottom:6px">🔐 Vas a autorizar ESTE teléfono para entrar al panel. El enlace sirve una sola vez.</div>
+     ${err?`<div class="aviso">${esc(err)}</div>`:''}
+     <label>Usuario</label><input id="u" autocomplete="username" value="nero">
+     <label>Clave</label><input id="c" type="password" inputmode="numeric" autocomplete="current-password">
+     <label>Nombre de este equipo</label><input id="eqn" value="${/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Mi teléfono':'Mi PC'}">
+     <button class="btn mor full" id="ent" style="margin-top:18px">Autorizar y entrar</button></div></div>`;
+    $('#ent').onclick=async()=>{try{$('#ent').disabled=true;const r=await rpc('admin_alta',{p_codigo:alta,p_usuario:$('#u').value.trim(),p_clave:$('#c').value,p_nombre:$('#eqn').value});
+      localStorage.setItem('nw_eq',r.llave);S.token=r.token;localStorage.setItem('nw_t',S.token);history.replaceState(null,'',location.pathname);toast('Teléfono autorizado');ir('inicio')}catch(e){pantallaLogin(e.message)}};
+    return;
+  }
+  if(!eq){
+    app.innerHTML=`<div class="login"><div class="caja">${cab}
+     <div class="aviso">🔒 Este teléfono no está autorizado para el panel.</div>
+     <p style="color:var(--mut);font-size:14px;line-height:1.5">Por seguridad, el panel solo abre en equipos que tú autorizas. Abre aquí tu <b>enlace de alta</b> (sirve una vez) o, desde un equipo ya autorizado, ve a <b>Ajustes → Autorizar otro equipo</b>.</p></div></div>`;
+    return;
+  }
+  app.innerHTML=`<div class="login"><div class="caja">${cab}
+   ${err?`<div class="aviso">${esc(err.replace(/^EQUIPO: /,''))}</div>`:''}
    <label>Usuario</label><input id="u" autocomplete="username" value="nero">
    <label>Clave</label><input id="c" type="password" inputmode="numeric" autocomplete="current-password">
-   <button class="btn mor full" id="ent" style="margin-top:18px">Entrar</button></div></div>`;
+   <button class="btn mor full" id="ent" style="margin-top:18px">Entrar</button>
+   <div style="color:var(--mut);font-size:12px;margin-top:12px;text-align:center">🔐 Equipo autorizado</div></div></div>`;
   $('#c').onkeydown=e=>{if(e.key=='Enter')$('#ent').click()};
-  $('#ent').onclick=async()=>{try{$('#ent').disabled=true;S.token=await rpc('admin_entrar',{p_usuario:$('#u').value.trim(),p_clave:$('#c').value});localStorage.setItem('nw_t',S.token);ir('inicio')}catch(e){pantallaLogin(e.message)}};
+  $('#ent').onclick=async()=>{try{$('#ent').disabled=true;S.token=(await rpc('admin_login',{p_usuario:$('#u').value.trim(),p_clave:$('#c').value,p_equipo:eq})).token;localStorage.setItem('nw_t',S.token);ir('inicio')}
+    catch(e){if(/^EQUIPO/.test(e.message))localStorage.removeItem('nw_eq');pantallaLogin(e.message)}};
 }
 function salir(vencida){if(S.token&&!vencida)rpc('admin_salir',T()).catch(()=>{});S.token=null;localStorage.removeItem('nw_t');pantallaLogin(vencida?'La sesión venció. Entre de nuevo.':'')}
 
 // ---------- Marco ----------
 function marco(titulo,sub,html){
   const al=S.res?S.res.alertas:0;
-  app.innerHTML=`<div class="top"><div class="logo">n</div><h1>${titulo}<small>${sub||''}</small></h1></div>
+  app.innerHTML=`<div class="top"><img src="icono.svg" alt="" style="width:42px;height:42px;border-radius:12px;flex:none"><h1>${titulo}<small>${sub||''}</small></h1></div>
   <div class="wrap">${html}</div>
   <nav>${['inicio','negocios','cobros','invitar','ajustes'].map(v=>`<button class="${S.vista==v?'on':''}" data-v="${v}">${ICO[v]}${{inicio:'Inicio',negocios:'Negocios',cobros:'Cobros',invitar:'Nuevo',ajustes:'Ajustes'}[v]}${v=='inicio'&&al?`<span class="pto">${al}</span>`:''}</button>`).join('')}</nav>`;
   app.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.v));
@@ -139,7 +164,7 @@ function tarjeta(n){
   return `<button class="neg" onclick="ir('negocio','${n.id}')">
    <div class="fila"><div class="av" style="background:${esc(n.color)}">${esc(ini)}</div>
     <div style="flex:1;min-width:0"><div class="nom">${esc(n.nombre)}${n.demo?' <span class="chip" style="background:#2b1857;color:#c4b5fd">DEMO</span>':''}</div>
-    <div class="sub">${RUBROS[n.rubro]||n.rubro} · ${PLANES[n.plan]||n.plan} · ${venc}</div></div>
+    <div class="sub">${esc(RUBROS[n.rubro]||n.rubro)} · ${esc(PLANES[n.plan]||n.plan)} · ${venc}</div></div>
     <span class="chip ch-${n.estado}">${EST[n.estado]}</span></div>
    <div class="mini"><div><b>${usd(n.num.ventas_hoy_usd)}</b><span>vendido hoy</span></div><div><b>${usd(n.num.ventas_30_usd)}</b><span>30 días</span></div><div><b style="color:#4ade80">${usd(n.num.ganancia_30_usd)}</b><span>ganancia 30 d</span></div></div>
    <div class="sub" style="margin-top:8px">Última venta ${hace(n.num.ultima_venta)} · ${n.num.productos} productos · ${n.num.empleados} personas${n.num.por_acabarse?` · <span style="color:#fbbf24">${n.num.por_acabarse} por acabarse</span>`:''}</div>
@@ -181,15 +206,16 @@ async function vNegocio(id){
   const d=await rpc('admin_negocio',{...T(),p_id:id}), n=d.negocio, num=d.num, est=d.estado;
   const max=Math.max(1,...d.por_dia.map(x=>+x.total));
   const pend=d.facturas.filter(f=>f.estado=='pendiente');
-  marco(esc(n.nombre),`${RUBROS[n.rubro]} · ${PLANES[n.plan]} · código ${esc(n.codigo)}`,`
+  S.neg=n;
+  marco(esc(n.nombre),`${esc(RUBROS[n.rubro]||n.rubro)} · ${esc(PLANES[n.plan]||n.plan)} · código ${esc(n.codigo)}`,`
    <button class="atras" onclick="ir('negocios')">← Negocios</button>
    ${est=='suspendido'?`<div class="aviso"><b>APP BLOQUEADA.</b> Nadie de este negocio puede entrar. Motivo: ${esc(n.motivo_suspension||'—')}</div>`:''}
    ${est=='gracia'?`<div class="aviso a"><b>En gracia:</b> venció el ${fch(n.vence_en)}. Si no paga, se bloquea sola el ${fch(addD(n.vence_en,n.gracia_dias+1))}.</div>`:''}
    ${est=='activo'||est=='prueba'?`<div class="aviso v">Al día · paga hasta el ${fch(n.vence_en)}</div>`:''}
    <div class="acciones">
     <button class="btn wa" onclick="nuevaFactura('${n.id}')">🧾 Factura por WhatsApp</button>
-    ${pend.length?`<button class="btn ver" onclick="pagar('${pend[0].id}','${n.id}')">✓ Ya pagó</button>`:`<button class="btn" onclick="abrirWa('${esc(n.telefono_dueno||'')}','Hola ${esc((n.nombre_dueno||'').split(' ')[0])}, ¿cómo va todo con la app?')">💬 Escribirle</button>`}
-    ${est=='suspendido'?`<button class="btn mor full" style="grid-column:1/-1" onclick="reactivar('${n.id}')">Reactivar la app</button>`:`<button class="btn rojo full" style="grid-column:1/-1" onclick="suspender('${n.id}','${esc(n.nombre)}')">⛔ Suspender (bloquear la app)</button>`}
+    ${pend.length?`<button class="btn ver" onclick="pagar('${pend[0].id}','${n.id}')">✓ Ya pagó</button>`:`<button class="btn" onclick="abrirWa(S.neg.telefono_dueno||'','Hola '+(S.neg.nombre_dueno||'').split(' ')[0]+', ¿cómo va todo con la app?')">💬 Escribirle</button>`}
+    ${est=='suspendido'?`<button class="btn mor full" style="grid-column:1/-1" onclick="reactivar('${n.id}')">Reactivar la app</button>`:`<button class="btn rojo full" style="grid-column:1/-1" onclick="suspender(S.neg.id,S.neg.nombre)">⛔ Suspender (bloquear la app)</button>`}
    </div>
    <div class="grid">
     <div class="kpi"><span>Vendió hoy</span><b>${usd(num.ventas_hoy_usd)}</b><span>${num.ventas_hoy_n} ventas</span></div>
@@ -326,6 +352,9 @@ function vInvitar(){
 }
 
 // ---------- Ajustes ----------
+async function pintarEquipos(){const l=await rpc('admin_equipos_lista',T());const e=$('#eqs');if(!e)return;
+  e.innerHTML=l.map(q=>`<div><span>${esc(q.nombre)}${q.este?' <b style="color:#a78bfa">(este)</b>':''}<br><small style="color:var(--mut)">${hace(q.uso)}</small></span>${q.este?'':`<button class="btn" style="margin:0;padding:6px 12px;color:#fca5a5" data-q="${esc(q.id)}">Quitar</button>`}</div>`).join('');
+  e.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{await rpc('admin_apagar_equipo',{...T(),p_id:b.dataset.q});toast('Equipo quitado');pintarEquipos()})}
 function vAjustes(){
   const d=datosCobro();
   marco('Ajustes','',`
@@ -335,10 +364,17 @@ function vAjustes(){
     <button class="btn mor full" style="margin-top:12px" id="gd">Guardar</button></div>
    <div class="caja"><b>Cambiar clave</b><label>Clave actual</label><input id="ca" type="password"><label>Clave nueva (10+ caracteres)</label><input id="cn" type="password">
     <button class="btn full" style="margin-top:12px" id="cc">Cambiar clave</button></div>
+   <div class="caja"><b>🔐 Equipos autorizados</b><p style="color:var(--mut);font-size:13px">Solo estos equipos pueden abrir el panel, aunque alguien sepa tu clave.</p><div id="eqs" class="lista">Cargando…</div>
+    <button class="btn mor full" style="margin-top:12px" id="alt">Autorizar otro equipo</button></div>
    <div class="caja"><b>Negocios de ejemplo</b><p style="color:var(--mut);font-size:13px">Los 4 negocios marcados DEMO son inventados para que veas cómo funciona. Bórralos cuando llegue tu primer cliente.</p>
     <button class="btn full" style="margin-top:10px;color:#fca5a5" id="bd">Borrar negocios DEMO</button></div>
    ${yaInstalada()?'':'<button class="btn mor full" style="margin-bottom:10px" onclick="descargarApp()">📲 Descargar el panel en este teléfono</button>'}
    <button class="btn full" onclick="salir()">Salir</button>`);
+  pintarEquipos();
+  $('#alt').onclick=async()=>{const cod=await rpc('admin_crear_alta',T());const url=location.origin+location.pathname+'?alta='+cod;
+    const m=modal(`<h3>Autorizar otro equipo</h3><p style="color:var(--mut)">Abre este enlace en el otro teléfono o PC. Sirve <b>una sola vez</b> y vence en 24 horas. No lo compartas.</p>
+     <input id="lk" value="${esc(url)}" readonly><button class="btn mor full" id="cp" style="margin-top:10px">Copiar enlace</button>`);
+    m.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Copiado')}catch(e){m.querySelector('#lk').select()}}};
   $('#gd').onclick=()=>{localStorage.setItem('nw_cobro',JSON.stringify({pm:$('#pm').value,zelle:$('#ze').value}));toast('Guardado')};
   $('#cc').onclick=async()=>{try{await rpc('admin_cambiar_clave',{...T(),p_actual:$('#ca').value,p_nueva:$('#cn').value});toast('Clave cambiada');$('#ca').value=$('#cn').value=''}catch(e){toast(e.message)}};
   $('#bd').onclick=()=>{const m=modal(`<h3>¿Borrar los negocios DEMO?</h3><p style="color:var(--mut)">Solo los marcados DEMO. Los clientes reales no se tocan.</p><button class="btn rojo full" id="ok" style="margin-top:12px">Sí, borrar DEMO</button>`);
